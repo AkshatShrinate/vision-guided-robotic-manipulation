@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoboSort | Robot Control Center</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+<div class="app">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">R</div>
+            <div>
+                <h2>ROBOSORT</h2>
+                <span>CONTROL SYSTEMS</span>
+            </div>
+        </div>
+
+        <div class="nav-label">WORKSPACE</div>
+        <nav>
+            <a class="nav-item active" href="#overview">▦ <span>Overview</span></a>
+            <a class="nav-item" href="#controls">⌘ <span>Robot Control</span></a>
+            <a class="nav-item" href="#vision">◎ <span>Vision System</span></a>
+            <a class="nav-item" href="#activity">≡ <span>Activity Logs</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="system-card">
+                <div class="system-heading">
+                    <span class="status-dot"></span>
+                    SYSTEM STATUS
+                </div>
+                <p id="systemStatus">Waiting for ROS connection</p>
+                <span class="mono" id="connectionAddress">ws://localhost:9090</span>
+            </div>
+            <div class="sidebar-footer">ROBO SORT v1.0.0</div>
+        </div>
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+            <div>
+                <div class="eyebrow">ROBOTICS / PICK & PLACE</div>
+                <h1>Control Center</h1>
+            </div>
+            <div class="topbar-right">
+                <div class="connection">
+                    <span class="status-dot" id="connectionDot"></span>
+                    <span id="connectionText">DISCONNECTED</span>
+                </div>
+                <div class="robot-chip">UR5e <span>·</span> SIMULATION</div>
+            </div>
+        </header>
+
+        <section class="metrics" id="overview">
+            <div class="metric-card">
+                <div class="metric-label">ROBOT CONNECTION</div>
+                <div class="metric-value" id="robotConnection">Offline</div>
+                <div class="metric-sub">ROS 2 communication</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">DETECTED OBJECTS</div>
+                <div class="metric-value" id="objectCount">--</div>
+                <div class="metric-sub">Objects in workspace</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">CURRENT MODE</div>
+                <div class="metric-value" id="currentMode">Idle</div>
+                <div class="metric-sub">Selected operation</div>
+            </div>
+
+            <div class="metric-card">
+                <div class="metric-label">TASK STATUS</div>
+                <div class="metric-value" id="taskStatus">Standby</div>
+                <div class="metric-sub">Execution state</div>
+            </div>
+        </section>
+
+        <section class="workspace-grid">
+
+<div class="panel camera-panel" id="vision">
+    <div class="panel-header">
+        <div>
+            <div class="eyebrow">PERCEPTION SYSTEM</div>
+            <h3>Overhead Camera</h3>
+        </div>
+        <span class="live-tag"><span class="status-dot"></span> LIVE</span>
+    </div>
+
+    <div class="camera-screen">
+        <img
+            id="overheadCameraFeed"
+            src="http://localhost:8080/stream?topic=/overhead_camera/image&type=mjpeg"
+            alt="Overhead camera feed">
+        <div class="camera-overlay">CAM 01 <span>OVERHEAD VIEW</span></div>
+    </div>
+
+    <div class="camera-footer">
+        <span>OVERHEAD VISION</span>
+        <span>ROS IMAGE STREAM</span>
+    </div>
+</div>
+
+<div class="panel camera-panel" id="wristVision">
+    <div class="panel-header">
+        <div>
+            <div class="eyebrow">END-EFFECTOR PERCEPTION</div>
+            <h3>Wrist Camera</h3>
+        </div>
+        <span class="live-tag"><span class="status-dot"></span> LIVE</span>
+    </div>
+
+    <div class="camera-screen">
+        <img
+            id="wristCameraFeed"
+            src="http://localhost:8080/stream?topic=/world/pick_world/model/ur/link/wrist_3_link/sensor/wrist_camera/image&type=mjpeg"
+            alt="Wrist camera feed">
+        <div class="camera-overlay">CAM 02 <span>WRIST VIEW</span></div>
+    </div>
+
+    <div class="camera-footer">
+        <span>WRIST VISION</span>
+        <span>ROS IMAGE STREAM</span>
+    </div>
+</div>
+            <div class="panel detection-panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="eyebrow">OBJECT RECOGNITION</div>
+                        <h3>Detected Objects</h3>
+                    </div>
+                    <span class="count-tag" id="detectionCount">0 OBJECTS</span>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>COLOR</th>
+                                <th>POSITION</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detectionTable">
+                            <tr>
+                                <td colspan="3" class="empty-state">
+                                    No detection data received
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="detection-footer">
+                    POSITION DATA <span>WORLD FRAME</span>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="panel control-panel" id="controls">
+            <div class="panel-header">
+                <div>
+                    <div class="eyebrow">OPERATION MANAGEMENT</div>
+                    <h3>Robot Control</h3>
+                </div>
+                <span class="control-hint">SELECT AN OPERATION MODE</span>
+            </div>
+
+            <div class="mode-tabs">
+                <button class="mode-tab active" data-mode="manual">01 &nbsp; Manual Pick</button>
+                <button class="mode-tab" data-mode="sort">02 &nbsp; Automatic Sort</button>
+                <button class="mode-tab" data-mode="keep">03 &nbsp; Keep / Remove</button>
+            </div>
+
+            <div class="mode-content">
+
+                <div class="mode-description">
+                    <h3 id="modeTitle">Manual Pick & Place</h3>
+                    <p id="modeDescription">
+                        Select a detected object and specify its destination bin.
+                    </p>
+                </div>
+
+                <div class="mode-form active" id="manualForm">
+                    <div class="form-group">
+                        <label>OBJECT ID</label>
+                        <input type="number" id="manualObject" min="1" placeholder="Enter object ID">
+                    </div>
+                    <div class="form-group">
+                        <label>DESTINATION BIN</label>
+                        <select id="manualBin">
+                            <option value="1">Bin 1</option>
+                            <option value="2">Bin 2</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mode-form" id="sortForm">
+                    <div class="form-group">
+                        <label>BLUE OBJECTS →</label>
+                        <select id="blueBin">
+                            <option value="1">Bin 1</option>
+                            <option value="2">Bin 2</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>RED OBJECTS →</label>
+                        <select id="redBin">
+                            <option value="2">Bin 2</option>
+                            <option value="1">Bin 1</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mode-form" id="keepForm">
+                    <div class="form-group">
+                        <label>KEEP ON TABLE</label>
+                        <select id="keepColor">
+                            <option value="BLUE">Blue</option>
+                            <option value="RED">Red</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>REMOVE TO BIN</label>
+                        <select id="keepBin">
+                            <option value="1">Bin 1</option>
+                            <option value="2">Bin 2</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="action-row">
+                    <div class="command-preview">
+                        <span>COMMAND PREVIEW</span>
+                        <code id="commandPreview">PICK [ID] DROP [BIN]</code>
+                    </div>
+                    <button class="execute-button" id="executeButton">
+                        EXECUTE COMMAND <span>↗</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section class="bottom-grid">
+
+            <div class="panel task-panel">
+                <div class="panel-header">
+                    <div>
+                        <div class="eyebrow">EXECUTION MONITOR</div>
+                        <h3>Task Progress</h3>
+                    </div>
+                    <span class="count-tag" id="progressLabel">IDLE</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-info">
+                    <span id="progressText">Waiting for command</span>
+                    <span id="progressPercent">0%</span>
+                </div>
+                <div class="task-details">
+                    <div><span>ACTIVE MODE</span><strong id="taskMode">None</strong></div>
+                    <div><span>LAST COMMAND</span><strong id="lastCommand">None</strong></div>
+                </div>
+            </div>
+
+            <div class="panel logs-panel" id="activity">
+                <div class="panel-header">
+                    <div>
+                        <div class="eyebrow">SYSTEM EVENTS</div>
+                        <h3>Activity Logs</h3>
+                    </div>
+                    <span class="count-tag">LIVE LOG</span>
+                </div>
+                <div class="logs" id="activityLogs">
+                    <div class="log-entry">
+                        <span class="log-time">SYSTEM</span>
+                        <span>Dashboard initialized. Awaiting ROS connection.</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <footer class="main-footer">
+            <span>ROBOSORT CONTROL SYSTEM</span>
+            <span>ROS 2 JAZZY &nbsp;·&nbsp; GAZEBO SIM &nbsp;·&nbsp; UR5e</span>
+        </footer>
+
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/roslib@1/build/roslib.min.js"></script>
+<script src="script.js"></script></body>
+</html>
